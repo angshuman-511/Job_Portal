@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { collection, query, onSnapshot, addDoc, updateDoc, deleteDoc, doc, where, arrayUnion, orderBy } from 'firebase/firestore';
 import { db, auth } from '../firebase';
 import { getResumeAccessUrl, uploadPublicAssetToSupabase, getStorageAssetUrl } from '../supabase';
@@ -7,8 +8,10 @@ import { motion } from 'framer-motion';
 
 const AdminDashboard = ({ role }) => {
   const [user] = useAuthState(auth);
+  const navigate = useNavigate();
   const [jobs, setJobs] = useState([]);
   const [applications, setApplications] = useState([]);
+  const [interviewSessions, setInterviewSessions] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [unverifiedCompanies, setUnverifiedCompanies] = useState([]);
   const [companyToReject, setCompanyToReject] = useState(null);
@@ -126,10 +129,14 @@ const AdminDashboard = ({ role }) => {
       );
       setPlacements(nextPlacements);
     });
+
+    const sessionQ = query(collection(db, 'interviewSessions'));
+    onSnapshot(sessionQ, (snap) => setInterviewSessions(snap.docs.map((sessionDoc) => ({ id: sessionDoc.id, ...sessionDoc.data() }))));
   }, [user]);
 
   // Only treat companies as pending if they haven't been rejected explicitly.
   const pendingCompanies = unverifiedCompanies.filter((comp) => !comp.rejected && !comp.terminated);
+  const getInterviewSession = (applicationId) => interviewSessions.find((session) => session.applicationId === applicationId);
 
   const handleAddJob = async (e) => {
     e.preventDefault();
@@ -159,8 +166,23 @@ const AdminDashboard = ({ role }) => {
     const app = applications.find(a => a.id === appId);
     if (!app) return;
 
-    if (app.status === 'Selected' && (status === 'Pending' || status === 'Rejected')) {
-      alert('Cannot change status back to Pending or Rejected once selected. Use Terminate instead.');
+    if (app.status === 'Selected' && (status === 'Pending' || status === 'Interview Selected' || status === 'Rejected')) {
+      alert('Cannot change status back after final selection. Use Terminate instead.');
+      return;
+    }
+
+    if (app.status === 'Pending' && status === 'Selected') {
+      alert('Select Interview Selected first, then finalize after the interview.');
+      return;
+    }
+
+    if (app.status === 'Interview Selected' && status === 'Pending') {
+      alert('Once an interview is scheduled, do not move back to Pending.');
+      return;
+    }
+
+    if (app.status === 'Interview Submitted' && !['Selected', 'Rejected'].includes(status)) {
+      alert('Interview is already submitted. Choose Selected or Rejected as the final decision.');
       return;
     }
 
@@ -455,6 +477,11 @@ const AdminDashboard = ({ role }) => {
     }
   };
 
+  const handleOpenInterviewPlatform = (application) => {
+    if (!application?.id) return;
+    navigate(`/interview/${application.id}`);
+  };
+
   
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
@@ -700,6 +727,27 @@ const AdminDashboard = ({ role }) => {
                     </span>
                   </p>
                   <p className="text-indigo-400 mt-2 font-semibold">{app.jobTitle || jobs.find((job) => job.id === app.jobId)?.title || 'Unknown Job'}</p>
+                  {getInterviewSession(app.id) ? (
+                    <div className="mt-4 rounded-lg border border-slate-600 bg-slate-700/50 p-4 text-sm text-slate-200">
+                      <p className="font-semibold text-white">Interview session record</p>
+                      <p className="mt-1">Session: {getInterviewSession(app.id)?.status || 'idle'}</p>
+                      <p>Timer: {getInterviewSession(app.id)?.elapsedSeconds || 0}s</p>
+                      {getInterviewSession(app.id)?.lastActivity?.message && (
+                        <p className="mt-1">Last activity: {getInterviewSession(app.id).lastActivity.message}</p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="mt-3 rounded-lg bg-slate-700/40 p-3 text-sm text-slate-300">
+                      No interview session started yet.
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleOpenInterviewPlatform(app)}
+                    className="mt-3 bg-indigo-600 text-white py-2 px-4 rounded-lg hover:bg-indigo-700 transition font-semibold text-sm whitespace-nowrap"
+                  >
+                    View Interview Record
+                  </button>
                   <div className="mt-3 space-y-1 text-sm text-slate-300">
                     {app.applicantEmail && <p>📧 {app.applicantEmail}</p>}
                     {app.phone && <p>📞 {app.phone}</p>}
@@ -737,6 +785,8 @@ const AdminDashboard = ({ role }) => {
                       className="bg-slate-700 text-white border border-slate-600 p-2 rounded-lg focus:border-indigo-500 focus:outline-none transition text-sm font-semibold"
                     >
                       <option value="Pending">⏳ Pending</option>
+                      <option value="Interview Selected">🗓 Interview Selected</option>
+                      <option value="Interview Submitted" disabled>📝 Interview Submitted</option>
                       <option value="Selected">✓ Selected</option>
                       <option value="Rejected">✕ Rejected</option>
                     </select>

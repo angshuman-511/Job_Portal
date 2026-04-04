@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { collection, query, onSnapshot, addDoc, updateDoc, deleteDoc, doc, where, getDoc, arrayRemove, arrayUnion } from 'firebase/firestore';
 import { db, auth } from '../firebase';
 import { getResumeAccessUrl, getStorageAssetUrl, uploadPublicAssetToSupabase } from '../supabase';
@@ -9,9 +9,11 @@ import AnnouncementBanner from '../components/AnnouncementBanner.jsx';
 
 const CompanyDashboard = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [user] = useAuthState(auth);
   const [jobs, setJobs] = useState([]);
   const [applications, setApplications] = useState([]);
+  const [interviewSessions, setInterviewSessions] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [newJob, setNewJob] = useState({ title: '', location: '', jobType: 'Full Time', description: '', salary: '' });
   const [editingJob, setEditingJob] = useState(null);
@@ -69,10 +71,16 @@ const CompanyDashboard = () => {
       setApplications(snap.docs.map(d => ({ id: d.id, ...d.data() })));
     });
 
+    const sessionQ = query(collection(db, 'interviewSessions'));
+    const unsubscribeSessions = onSnapshot(sessionQ, (snap) => {
+      setInterviewSessions(snap.docs.map((sessionDoc) => ({ id: sessionDoc.id, ...sessionDoc.data() })));
+    });
+
     return () => {
       unsubscribeCompanies();
       unsubscribeJobs();
       unsubscribeApplications();
+      unsubscribeSessions();
     };
   }, [user]);
 
@@ -80,6 +88,7 @@ const CompanyDashboard = () => {
   const filteredApplications = applications.filter(
     (app) => app.companyId === user?.uid || companyJobIds.has(app.jobId)
   );
+  const getInterviewSession = (applicationId) => interviewSessions.find((session) => session.applicationId === applicationId);
 
   const handleAddJob = async (e) => {
     e.preventDefault();
@@ -123,9 +132,24 @@ const CompanyDashboard = () => {
     const app = applications.find(a => a.id === appId);
     if (!app) return;
 
-    // Once selected, you cannot move back to Pending/Rejected
-    if (app.status === 'Selected' && (status === 'Pending' || status === 'Rejected')) {
-      alert('Cannot change status back to Pending or Rejected once selected. Use Terminate instead.');
+    // Once selected, you cannot move back to interview setup or pending
+    if (app.status === 'Selected' && (status === 'Pending' || status === 'Interview Selected' || status === 'Rejected')) {
+      alert('Cannot change status back after final selection. Use Terminate instead.');
+      return;
+    }
+
+    if (app.status === 'Pending' && status === 'Selected') {
+      alert('Select Interview Selected first, then finalize after the interview.');
+      return;
+    }
+
+    if (app.status === 'Interview Selected' && status === 'Pending') {
+      alert('Once an interview is scheduled, do not move back to Pending.');
+      return;
+    }
+
+    if (app.status === 'Interview Submitted' && !['Selected', 'Rejected'].includes(status)) {
+      alert('Interview is already submitted. Choose Selected or Rejected as the final decision.');
       return;
     }
 
@@ -167,6 +191,11 @@ const CompanyDashboard = () => {
       console.error('Error opening resume:', err);
       alert(err?.message || 'Failed to open resume.');
     }
+  };
+
+  const handleOpenInterviewPlatform = (application) => {
+    if (!application?.id) return;
+    navigate(`/interview/${application.id}`);
   };
 
   const handleTerminate = async () => {
@@ -654,6 +683,29 @@ const CompanyDashboard = () => {
 
                   <p className="text-purple-700">Current Status: {app.status}</p>
 
+                  {getInterviewSession(app.id) ? (
+                    <div className="mt-4 rounded-lg border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-900">
+                      <p className="font-semibold">Interview session record</p>
+                      <p className="mt-1">Session: {getInterviewSession(app.id)?.status || 'idle'}</p>
+                      <p>Timer: {getInterviewSession(app.id)?.elapsedSeconds || 0}s</p>
+                      {getInterviewSession(app.id)?.lastActivity?.message && (
+                        <p className="mt-1">Last activity: {getInterviewSession(app.id).lastActivity.message}</p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="mt-3 rounded-lg bg-purple-100 p-3 text-sm text-purple-800">
+                      No interview session started yet.
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenInterviewPlatform(app)}
+                    className="mt-3 inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700"
+                  >
+                    View Interview Record
+                  </button>
+
                   {(app.status === 'Selected' || app.status === 'Terminated') ? (
                     <div className="mt-2 flex flex-col gap-2">
                       {app.status === 'Selected' && (
@@ -674,6 +726,8 @@ const CompanyDashboard = () => {
                       className="border border-purple-300 p-2 rounded mt-2 focus:border-purple-500"
                     >
                       <option value="Pending">Pending</option>
+                      <option value="Interview Selected">Interview Selected</option>
+                      <option value="Interview Submitted" disabled>Interview Submitted</option>
                       <option value="Selected">Selected</option>
                       <option value="Rejected">Rejected</option>
                     </select>

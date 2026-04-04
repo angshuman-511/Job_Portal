@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { collection, doc, onSnapshot, orderBy, query, setDoc, where } from 'firebase/firestore';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import {
@@ -17,6 +17,7 @@ import { auth, db } from '../firebase';
 import { getResumeAccessUrl, getStorageAssetUrl, uploadPublicAssetToSupabase } from '../supabase';
 import JobCard from '../components/JobCard.jsx';
 import AnnouncementBanner from '../components/AnnouncementBanner.jsx';
+import AIJobRecommendation from '../components/AIJobRecommendation.jsx';
 
 const socialLinks = [
   {
@@ -50,6 +51,7 @@ const socialLinks = [
 
 const UserDashboard = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [user] = useAuthState(auth);
   const [jobs, setJobs] = useState([]);
   const [companies, setCompanies] = useState([]);
@@ -484,6 +486,19 @@ const UserDashboard = () => {
           </section>
         )}
 
+        {user && (
+          <AIJobRecommendation
+            jobs={jobs}
+            companies={companies}
+            user={user}
+            profileForm={profileForm}
+            savedJobs={savedJobs}
+            appliedJobs={appliedJobs}
+            onToggleSave={toggleSave}
+            onApply={handleApply}
+          />
+        )}
+
         <section className="mt-8 grid gap-4 md:grid-cols-3">
           <motion.div whileHover={{ y: -4 }} className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_20px_60px_-40px_rgba(15,23,42,0.35)]">
             <div className="flex items-center gap-3 text-cyan-700">
@@ -593,6 +608,7 @@ const UserDashboard = () => {
                   onApply={handleApply}
                   isSaved={savedJobs.includes(job.id)}
                   onToggleSave={toggleSave}
+                  appliedJobs={appliedJobs}
                 />
               );
             })}
@@ -687,6 +703,7 @@ const UserDashboard = () => {
                       onApply={handleApply}
                       isSaved={true}
                       onToggleSave={toggleSave}
+                      appliedJobs={appliedJobs}
                     />
                   );
                 })}
@@ -720,7 +737,7 @@ const UserDashboard = () => {
                             Company: {job.company || companies.find((company) => company.id === job.companyId)?.name || 'Unknown'} | Location: {job.location}
                           </p>
                         </div>
-                        <div className={`rounded-full px-4 py-2 text-sm font-semibold ${application.status === 'Selected' ? 'bg-emerald-100 text-emerald-700' : application.status === 'Rejected' ? 'bg-rose-100 text-rose-700' : application.status === 'Terminated' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>
+                        <div className={`rounded-full px-4 py-2 text-sm font-semibold ${application.status === 'Interview Submitted' ? 'bg-indigo-100 text-indigo-700' : application.status === 'Selected' ? 'bg-emerald-100 text-emerald-700' : application.status === 'Interview Selected' ? 'bg-cyan-100 text-cyan-700' : application.status === 'Rejected' ? 'bg-rose-100 text-rose-700' : application.status === 'Terminated' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>
                           {application.status}
                         </div>
                       </div>
@@ -733,6 +750,25 @@ const UserDashboard = () => {
                         >
                           Download Submitted Resume
                         </button>
+                      )}
+                      {application.status === 'Interview Selected' && (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/interview/${application.id}`)}
+                          className="mt-4 rounded-full bg-cyan-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-cyan-700"
+                        >
+                          Start Interview Session
+                        </button>
+                      )}
+                      {application.status === 'Interview Submitted' && (
+                        <p className="mt-4 rounded-xl bg-indigo-50 px-4 py-3 text-sm text-indigo-700">
+                          Your response is recorded. Wait for further notification from the company.
+                        </p>
+                      )}
+                      {application.status === 'Pending' && (
+                        <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-700">
+                          Your application is under review. The interview room will unlock after the company selects you for interview.
+                        </p>
                       )}
                     </div>
                   );

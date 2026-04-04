@@ -15,6 +15,7 @@ import AdminDashboard from './pages/AdminDashboard.jsx';
 import CompanyDashboard from './pages/CompanyDashboard.jsx';
 import CompanyRegister from './pages/CompanyRegister.jsx';
 import ResumeAnalyzer from './pages/ResumeAnalyzer.jsx';
+import InterviewPlatform from './pages/InterviewPlatform.jsx';
 
 // Components
 import Navbar from './components/Navbar.jsx';
@@ -123,6 +124,16 @@ function App() {
           <Route
             path="/resume-analyzer"
             element={<ResumeAnalyzer />}
+          />
+          <Route
+            path="/interview/:applicationId"
+            element={
+              user
+                ? userRole === 'user' || userRole === 'company' || userRole === 'admin'
+                  ? <InterviewPlatform userRole={userRole} />
+                  : <Navigate to="/dashboard" />
+                : <Navigate to="/login" />
+            }
           />
         </Routes>
       </motion.main>

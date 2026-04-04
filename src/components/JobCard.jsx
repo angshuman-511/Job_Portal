@@ -14,7 +14,7 @@ import { db } from '../firebase';
 import { uploadResumeToSupabase, isSupabaseConfigured } from '../supabase';
 import { motion } from 'framer-motion';
 
-const JobCard = ({ job, companyName, user, onApply, isSaved, onToggleSave }) => {
+const JobCard = ({ job, companyName, user, onApply, isSaved, onToggleSave, appliedJobs = [] }) => {
   const navigate = useNavigate();
   const [applying, setApplying] = useState(false);
   const [resumeFile, setResumeFile] = useState(null);
@@ -33,6 +33,11 @@ const JobCard = ({ job, companyName, user, onApply, isSaved, onToggleSave }) => 
   const displaySalary = job.salary ? `$${job.salary}` : 'Negotiable';
   const displayJobType = job.jobType || 'Full Time';
   const descriptionPreview = job.description?.length > 140 ? `${job.description.slice(0, 140)}...` : job.description;
+
+  // Check if user has already applied for this job
+  const userApplication = appliedJobs.find((app) => app.jobId === job.id);
+  const canApply = !userApplication || userApplication.status === 'Rejected';
+  const applicationStatus = userApplication?.status;
 
   const resetApplicationForm = () => {
     setApplyError('');
@@ -199,20 +204,71 @@ const JobCard = ({ job, companyName, user, onApply, isSaved, onToggleSave }) => 
             <DocumentTextIcon className="h-5 w-5" />
             View Details
           </Link>
-          <button
-            type="button"
-            onClick={openApplyFlow}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-slate-900 px-4 py-3 font-semibold text-white transition hover:bg-blue-700"
-          >
-            Apply Now
-            <ArrowTopRightOnSquareIcon className="h-5 w-5" />
-          </button>
+          {!canApply ? (
+            <button
+              type="button"
+              disabled
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-slate-400 px-4 py-3 font-semibold text-white cursor-not-allowed"
+              title={
+                applicationStatus === 'Pending'
+                  ? 'Your application is under review. Please wait for updates.'
+                  : applicationStatus === 'Selected'
+                  ? 'You have been selected! Wait for the hiring process to complete.'
+                  : applicationStatus === 'Terminated'
+                  ? 'This hiring process has ended. Reopen if the position is posted again.'
+                  : `Application ${applicationStatus?.toLowerCase()}`
+              }
+            >
+              {applicationStatus === 'Pending' && '⏳ Application Pending'}
+              {applicationStatus === 'Selected' && '✓ You are Selected'}
+              {applicationStatus === 'Terminated' && '✗ Hiring Closed'}
+              {!applicationStatus && 'Application In Progress'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={openApplyFlow}
+              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-3 font-semibold text-white transition ${
+                applicationStatus === 'Rejected'
+                  ? 'bg-amber-600 hover:bg-amber-700'
+                  : 'bg-slate-900 hover:bg-blue-700'
+              }`}
+            >
+              {applicationStatus === 'Rejected' ? 'Reapply' : 'Apply Now'}
+              <ArrowTopRightOnSquareIcon className="h-5 w-5" />
+            </button>
+          )}
         </div>
 
         {!user && (
           <p className="mt-4 text-xs uppercase tracking-[0.18em] text-slate-500">
             Login or register to save jobs and apply instantly
           </p>
+        )}
+        
+        {userApplication && (
+          <div className="mt-4 rounded-lg p-3 text-sm">
+            {applicationStatus === 'Pending' && (
+              <p className="bg-blue-50 px-4 py-3 rounded-lg text-blue-700">
+                Your application is under review. We'll notify you with updates soon.
+              </p>
+            )}
+            {applicationStatus === 'Selected' && (
+              <p className="bg-emerald-50 px-4 py-3 rounded-lg text-emerald-700">
+                🎉 Congratulations! You have been selected. Please wait for further instructions from the hiring team.
+              </p>
+            )}
+            {applicationStatus === 'Rejected' && (
+              <p className="bg-amber-50 px-4 py-3 rounded-lg text-amber-700">
+                Your previous application was not selected. You can apply again for this position.
+              </p>
+            )}
+            {applicationStatus === 'Terminated' && (
+              <p className="bg-red-50 px-4 py-3 rounded-lg text-red-700">
+                This hiring process has been terminated. No new applications are being accepted.
+              </p>
+            )}
+          </div>
         )}
       </motion.article>
 

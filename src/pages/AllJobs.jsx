@@ -11,6 +11,7 @@ const AllJobs = () => {
   const [jobs, setJobs] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [savedJobs, setSavedJobs] = useState([]);
+  const [appliedJobs, setAppliedJobs] = useState([]);
   const [search, setSearch] = useState('');
   const [filterLocation, setFilterLocation] = useState('');
 
@@ -44,6 +45,7 @@ const AllJobs = () => {
     });
 
     let unsubscribeUser = () => {};
+    let unsubscribeApplications = () => {};
 
     if (user) {
       const userRef = doc(db, 'users', user.uid);
@@ -51,14 +53,21 @@ const AllJobs = () => {
         const data = docSnap.data() || {};
         setSavedJobs(data.savedJobs || []);
       });
+
+      const appliedQuery = query(collection(db, 'applications'), where('userId', '==', user.uid));
+      unsubscribeApplications = onSnapshot(appliedQuery, (snapshot) => {
+        setAppliedJobs(snapshot.docs.map((applicationDoc) => ({ id: applicationDoc.id, ...applicationDoc.data() })));
+      });
     } else {
       setSavedJobs([]);
+      setAppliedJobs([]);
     }
 
     return () => {
       unsubscribeJobs();
       unsubscribeCompanies();
       unsubscribeUser();
+      unsubscribeApplications();
     };
   }, [user]);
 
@@ -151,6 +160,7 @@ const AllJobs = () => {
                 onApply={handleApply}
                 isSaved={savedJobs.includes(job.id)}
                 onToggleSave={toggleSave}
+                appliedJobs={appliedJobs}
               />
             );
           })}
