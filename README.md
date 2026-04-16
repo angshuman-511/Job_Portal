@@ -1,6 +1,34 @@
-# React + Vite
+# Manas Hire
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+<figure align="center">
+   <img src="./src/assets/usecase.png" alt="Manas Hire logo" width="220" />
+   <figcaption>UseCase Diagram</figcaption>
+</figure>
+
+<figure align="center">
+   <img src="./src/assets/SIG.png" alt="Vite logo" width="44" />
+   <figcaption>SIG Diagram</figcaption>
+</figure>
+
+<figure align="center">
+   <img src="./src/assets/dfd.png" alt="React logo" width="44" />
+   <figcaption>DFD</figcaption>
+</figure>
+
+<figure align="center">
+   <img src="./src/assets/erdiagram.png" alt="React logo" width="44" />
+   <figcaption>Er Diagram</figcaption>
+</figure>
+
+<figure align="center">
+   <img src="./src/assets/activity.png" alt="React logo" width="44" />
+   <figcaption>Activity Diagram</figcaption>
+</figure>
+This project is built with React + Vite and includes hiring workflows for candidates, companies, and admins.
+
+## Screenshots
+
+Add app screenshots here to showcase the main user flows.
 
 Currently, two official plugins are available:
 
