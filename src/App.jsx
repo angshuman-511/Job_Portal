@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { doc, getDoc } from 'firebase/firestore';
 
-// Pages
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import UserDashboard from './pages/UserDashboard.jsx';
@@ -17,7 +16,6 @@ import CompanyRegister from './pages/CompanyRegister.jsx';
 import ResumeAnalyzer from './pages/ResumeAnalyzer.jsx';
 import InterviewPlatform from './pages/InterviewPlatform.jsx';
 
-// Components
 import Navbar from './components/Navbar.jsx';
 import Loading from './components/Loading.jsx';
 
@@ -27,25 +25,21 @@ function App() {
 
   useEffect(() => {
     if (user) {
-      // Get custom claims (instant, no Firestore)
       user.getIdTokenResult().then(async (idTokenResult) => {
         let role = idTokenResult.claims.role;
         console.log('Custom claims role:', role);
         console.log('User UID:', user.uid);
         console.log('User Email:', user.email);
         
-        // If no custom claim, check Firestore fallback
         if (!role) {
           console.log('No custom claim found, checking Firestore fallback...');
           try {
-            // Check users collection
             const userDoc = await getDoc(doc(db, 'users', user.uid));
             if (userDoc.exists()) {
               role = userDoc.data().role;
               console.log('Role from users collection:', role);
             }
             
-            // If still no role, check companies collection
             if (!role) {
               const companyDoc = await getDoc(doc(db, 'companies', user.uid));
               if (companyDoc.exists()) {
@@ -58,7 +52,7 @@ function App() {
           }
         }
         
-        const finalRole = role || 'user';  // Default to 'user'
+        const finalRole = role || 'user';
         setUserRole(finalRole);
         console.log('Final role set to:', finalRole);
       }).catch(err => {

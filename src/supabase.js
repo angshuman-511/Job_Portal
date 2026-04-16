@@ -36,7 +36,6 @@ export const uploadPublicAssetToSupabase = async ({ file, folder = 'profiles', o
     data: { publicUrl },
   } = supabase.storage.from(assetsBucket).getPublicUrl(filePath);
 
-  // Debug logging
   console.log('[Supabase Upload] File:', file.name, '| Path:', filePath, '| URL:', publicUrl);
 
   return {
@@ -60,7 +59,6 @@ export const uploadResumeToSupabase = async ({ file, userId, jobId }) => {
   });
 
   if (error) {
-    // Surface actionable storage errors to the UI.
     throw new Error(error.message || 'Failed to upload resume to Supabase Storage.');
   }
 

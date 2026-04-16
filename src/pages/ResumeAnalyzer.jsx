@@ -23,7 +23,6 @@ const ResumeAnalyzer = () => {
   const [error, setError] = useState('');
   const [dragActive, setDragActive] = useState(false);
 
-  // Redirect if not logged in
   if (userLoading) return <Loading />;
   
   if (!user) {
@@ -77,7 +76,6 @@ const ResumeAnalyzer = () => {
   };
 
   const processFile = async (selectedFile) => {
-    // Validate file type
     const validTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain'];
     
     if (!validTypes.includes(selectedFile.type)) {
@@ -85,7 +83,6 @@ const ResumeAnalyzer = () => {
       return;
     }
 
-    // Validate file size (max 5MB)
     if (selectedFile.size > 5 * 1024 * 1024) {
       setError('File size must be less than 5MB.');
       return;
@@ -125,14 +122,11 @@ const ResumeAnalyzer = () => {
         try {
           const content = e.target.result;
           
-          // For text files, just return the content
           if (file.type === 'text/plain') {
             resolve(content);
           } else if (file.type === 'application/pdf') {
-            // For PDF, we'll need pdf parser - for now showing basic analysis
             resolve(content);
           } else {
-            // For Word docs, we'll need docx parser - for now showing basic analysis
             resolve(content);
           }
         } catch (err) {
@@ -153,12 +147,10 @@ const ResumeAnalyzer = () => {
     const lines = text.split('\n').filter(line => line.trim());
     const words = text.split(/\s+/).length;
 
-    // ATS Score Factors
     let atsScore = 100;
     const issues = [];
     const strengths = [];
 
-    // 1. Check for contact information (email)
     const hasEmail = /[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(text);
     if (!hasEmail) {
       atsScore -= 15;
@@ -167,14 +159,12 @@ const ResumeAnalyzer = () => {
       strengths.push('Contact information present');
     }
 
-    // 2. Check for phone number
     const hasPhone = /(\+\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|(\+\d{1,3}[-.\s]?)?\d{10,}/.test(text);
     if (!hasPhone) {
       atsScore -= 10;
       issues.push('Phone number not found');
     }
 
-    // 3. Check for work experience section
     const hasExperience = /experience|employment|work history|professional experience/.test(lowerText);
     if (!hasExperience) {
       atsScore -= 15;
@@ -183,7 +173,6 @@ const ResumeAnalyzer = () => {
       strengths.push('Work experience section found');
     }
 
-    // 4. Check for education section
     const hasEducation = /education|degree|college|university|certification|training/.test(lowerText);
     if (!hasEducation) {
       atsScore -= 10;
@@ -192,7 +181,6 @@ const ResumeAnalyzer = () => {
       strengths.push('Education section present');
     }
 
-    // 5. Check for skills section
     const hasSkills = /skills|technical skills|competencies|abilities|expertise/.test(lowerText);
     if (!hasSkills) {
       atsScore -= 10;
@@ -201,7 +189,6 @@ const ResumeAnalyzer = () => {
       strengths.push('Skills section identified');
     }
 
-    // 6. Check resume length
     if (words < 100) {
       atsScore -= 5;
       issues.push('Resume is too short');
@@ -212,7 +199,6 @@ const ResumeAnalyzer = () => {
       strengths.push(`Good resume length (${words} words)`);
     }
 
-    // 7. Check for formatting issues (multiple sections with clear headers)
     const sectionHeaders = /^[a-z\s]+$/gim;
     const detectedSections = (text.match(/^[A-Z][A-Z\s]+$/gm) || []).length;
     
@@ -223,7 +209,6 @@ const ResumeAnalyzer = () => {
       strengths.push(`Clear section structure with ${detectedSections} main sections`);
     }
 
-    // 8. Check for common keywords
     const keywords = {
       'leadership': /leadership|lead|manage|manage/gi,
       'achievements': /achieved|accomplishment|result|improved|increased|decreased|awarded|recognized/gi,
@@ -247,7 +232,6 @@ const ResumeAnalyzer = () => {
       issues.push('Consider using more action verbs and achievement-focused keywords');
     }
 
-    // 9. Check for numbers/metrics
     const hasMetrics = /\d+%|[$]\d+|#\d+|\b\d+[+]?\s*(million|thousand|hundred|years?|months?|team|projects?|clients?)\b/gi.test(text);
     if (!hasMetrics) {
       atsScore -= 8;
@@ -256,10 +240,8 @@ const ResumeAnalyzer = () => {
       strengths.push('Good use of quantifiable metrics');
     }
 
-    // Ensure score is between 0 and 100
     atsScore = Math.max(0, Math.min(100, atsScore));
 
-    // Determine rating
     let rating = 'Needs Improvement';
     if (atsScore >= 80) rating = 'Excellent';
     else if (atsScore >= 70) rating = 'Good';
@@ -277,8 +259,8 @@ const ResumeAnalyzer = () => {
       hasSkills,
       detectedSections,
       keywordScores,
-      issues: issues.slice(0, 5), // Limit to 5 issues
-      strengths: strengths.slice(0, 5), // Limit to 5 strengths
+      issues: issues.slice(0, 5),
+      strengths: strengths.slice(0, 5),
     };
   };
 
@@ -292,7 +274,6 @@ const ResumeAnalyzer = () => {
     return (
       <div className="relative w-32 h-32">
         <svg className="transform -rotate-90 w-32 h-32">
-          {/* Background circle */}
           <circle
             cx="64"
             cy="64"
@@ -301,7 +282,6 @@ const ResumeAnalyzer = () => {
             stroke="#e5e7eb"
             strokeWidth="8"
           />
-          {/* Progress circle */}
           <circle
             cx="64"
             cy="64"
@@ -330,7 +310,6 @@ const ResumeAnalyzer = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 px-4 py-8 md:px-8">
-      {/* Header */}
       <div className="max-w-4xl mx-auto mb-8">
         <button
           onClick={() => navigate('/user-dashboard')}
@@ -356,7 +335,6 @@ const ResumeAnalyzer = () => {
       </div>
 
       <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-8">
-        {/* Upload Section */}
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
@@ -441,7 +419,6 @@ const ResumeAnalyzer = () => {
           </div>
         </motion.div>
 
-        {/* Analysis Results Section */}
         <motion.div
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
@@ -477,7 +454,6 @@ const ResumeAnalyzer = () => {
                 </div>
               </div>
 
-              {/* Strengths */}
               {analysisResult.strengths.length > 0 && (
                 <div>
                   <h3 className="text-white font-semibold mb-3 flex items-center">
@@ -495,7 +471,6 @@ const ResumeAnalyzer = () => {
                 </div>
               )}
 
-              {/* Issues */}
               {analysisResult.issues.length > 0 && (
                 <div>
                   <h3 className="text-white font-semibold mb-3 flex items-center">
@@ -522,7 +497,6 @@ const ResumeAnalyzer = () => {
         </motion.div>
       </div>
 
-      {/* Tips Section */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

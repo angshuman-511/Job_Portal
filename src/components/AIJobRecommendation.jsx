@@ -4,19 +4,15 @@ import { motion } from 'framer-motion';
 import JobCard from './JobCard';
 
 const AIJobRecommendation = ({ jobs, companies, user, profileForm, savedJobs, appliedJobs = [], onToggleSave, onApply }) => {
-  // Advanced recommendation algorithm - matches user profile with real jobs
   const recommendations = useMemo(() => {
-    // Only show recommendations if user has profile data
     if (!user || (!profileForm.skills && !profileForm.experienceYears && !profileForm.location)) {
       return [];
     }
 
-    // Get job IDs where user has pending applications (can't reapply)
     const pendingApplicationJobIds = appliedJobs
       .filter((app) => app.status === 'Pending')
       .map((app) => app.jobId);
 
-    // Parse user profile data
     const userSkills = profileForm.skills
       ?.toLowerCase()
       .split(',')
@@ -27,42 +23,35 @@ const AIJobRecommendation = ({ jobs, companies, user, profileForm, savedJobs, ap
     const userLocation = profileForm.location?.toLowerCase() || '';
     const userHeadline = profileForm.headline?.toLowerCase() || '';
 
-    // Score each job based on multiple criteria
     const scoredJobs = jobs
-      .filter((job) => job && job.id && !pendingApplicationJobIds.includes(job.id)) // Exclude jobs with pending applications
+      .filter((job) => job && job.id && !pendingApplicationJobIds.includes(job.id))
       .map((job) => {
         let totalScore = 0;
         const matchReasons = [];
         let skillsMatched = 0;
 
-        // SKILLS MATCHING (40 points max)
         if (userSkills.length > 0) {
           const jobDescription = `${job.title || ''} ${job.description || ''} ${job.requiredSkills || ''}`
             .toLowerCase();
 
-          // Count how many user skills appear in job description
           const matchingSkills = userSkills.filter((skill) => jobDescription.includes(skill));
           skillsMatched = matchingSkills.length;
 
           if (skillsMatched > 0) {
-            // Give points based on percentage of skills matched
             const skillScore = (matchingSkills.length / userSkills.length) * 40;
             totalScore += Math.min(skillScore, 40);
             matchReasons.push('skills');
           }
         }
 
-        // LOCATION MATCHING (25 points)
         if (userLocation && job.location) {
           const jobLocationLower = job.location.toLowerCase();
-          // Exact match or partial match
           if (jobLocationLower.includes(userLocation) || userLocation.includes(jobLocationLower.split(',')[0])) {
             totalScore += 25;
             matchReasons.push('location');
           }
         }
 
-        // EXPERIENCE MATCHING (20 points)
         if (userExperience > 0 && job.requiredExperience) {
           const jobExpMatch = job.requiredExperience.match(/(\d+)/);
           if (jobExpMatch) {
@@ -71,19 +60,16 @@ const AIJobRecommendation = ({ jobs, companies, user, profileForm, savedJobs, ap
               totalScore += 20;
               matchReasons.push('experience');
             } else if (userExperience >= requiredExp - 1) {
-              // Near match
               totalScore += 10;
               matchReasons.push('experience_close');
             }
           }
         }
 
-        // JOB TYPE PREFERENCE BOOST (5 points)
         if (job.jobType && job.jobType.toLowerCase() === 'full-time') {
           totalScore += 5;
         }
 
-        // RECENT JOBS BOOST (5 points)
         if (job.timestamp) {
           const jobAge = Date.now() - job.timestamp.toDate?.().getTime?.() || 0;
           const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
@@ -100,11 +86,10 @@ const AIJobRecommendation = ({ jobs, companies, user, profileForm, savedJobs, ap
         };
       });
 
-    // Return top recommendations: only jobs with meaningful matches
     return scoredJobs
-      .filter((job) => job.recommendationScore > 15) // Only show jobs with decent match
+      .filter((job) => job.recommendationScore > 15)
       .sort((a, b) => b.recommendationScore - a.recommendationScore)
-      .slice(0, 6); // Show up to 6 recommendations
+      .slice(0, 6);
   }, [jobs, user, profileForm.skills, profileForm.experienceYears, profileForm.location, appliedJobs]);
 
   if (recommendations.length === 0) {
@@ -152,12 +137,10 @@ const AIJobRecommendation = ({ jobs, companies, user, profileForm, savedJobs, ap
               transition={{ delay: index * 0.1 }}
               className="relative overflow-hidden rounded-[24px] border-2 border-purple-200 bg-white p-0 shadow-[0_20px_60px_-40px_rgba(15,23,42,0.35)] transition hover:border-purple-400 hover:shadow-[0_25px_80px_-35px_rgba(147,51,234,0.3)]"
             >
-              {/* Match Score Badge */}
               <div className={`absolute top-4 right-4 rounded-full bg-gradient-to-br ${matchColor} px-3 py-1.5 text-xs font-black text-white shadow-lg z-10`}>
                 {job.recommendationScore}%
               </div>
 
-              {/* Match Reasons and Details Header */}
               <div className="border-b border-purple-100 bg-gradient-to-r from-purple-50 to-blue-50 px-6 py-4">
                 <div className="mb-3 flex flex-wrap gap-2">
                   {job.matchReasons.includes('skills') && (
@@ -187,7 +170,6 @@ const AIJobRecommendation = ({ jobs, companies, user, profileForm, savedJobs, ap
                 <p className="text-xs font-semibold text-purple-700 uppercase tracking-[0.12em]">{matchLabel}</p>
               </div>
 
-              {/* Job Details and JobCard */}
               <JobCard
                 job={job}
                 companyName={companyName}
@@ -202,7 +184,6 @@ const AIJobRecommendation = ({ jobs, companies, user, profileForm, savedJobs, ap
         })}
       </div>
 
-      {/* Helpful Tip */}
       <div className="mt-8 rounded-[24px] border border-dashed border-purple-300 bg-white p-4 text-center">
         <p className="text-sm text-slate-600">
           <span className="font-semibold">💡 Pro Tip:</span> All recommendations are real jobs from the Manas Hire portal. Update your profile to get even better matches!

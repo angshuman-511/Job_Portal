@@ -245,7 +245,6 @@ const UserDashboard = () => {
   };
 
   const handleApply = () => {
-    // Firestore write is handled inside JobCard.
   };
 
   const handleOpenResume = async (application) => {
@@ -271,7 +270,6 @@ const UserDashboard = () => {
     const file = event.target.files?.[0];
     if (file) {
       setProfileImageFile(file);
-      // Create preview URL for immediate display
       const previewUrl = URL.createObjectURL(file);
       setProfileImagePreview(previewUrl);
     }
@@ -288,7 +286,6 @@ const UserDashboard = () => {
     try {
       let profileImageUrl = profileForm.profileImageUrl;
 
-      // Upload new image if selected
       if (profileImageFile && profileImageFile instanceof File) {
         try {
           const upload = await uploadPublicAssetToSupabase({
@@ -328,7 +325,6 @@ const UserDashboard = () => {
 
       await setDoc(doc(db, 'users', user.uid), payload, { merge: true });
       
-      // Clear preview and file after successful save
       setProfileImageFile(null);
       setProfileImagePreview('');
       setProfileForm((prev) => ({ ...prev, profileImageUrl }));

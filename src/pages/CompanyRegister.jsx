@@ -34,7 +34,6 @@ const CompanyRegister = () => {
     try {
       const { user } = await createUserWithEmailAndPassword(auth, email, password);
       
-      // Upload logo if provided
       let logoUrl = '';
       let logoPath = '';
       let logoBucket = '';
@@ -50,14 +49,12 @@ const CompanyRegister = () => {
           logoBucket = logoUpload.bucket;
         } catch (logoErr) {
           console.error('Logo upload failed:', logoErr);
-          // Continue without logo - don't fail the registration
           logoUrl = '';
           logoPath = '';
           logoBucket = '';
         }
       }
       
-      // Save company profile with verification status (Sec 2.2)
       await setDoc(doc(db, 'companies', user.uid), {
         name: companyName,
         email,
@@ -66,8 +63,8 @@ const CompanyRegister = () => {
         logoPath: logoPath || '',
         logoBucket: logoBucket || '',
         postedJobs: [],
-        verified: false,  // Admin must verify before posting jobs
-        rejected: false,  // Admin can reject with reason
+        verified: false,
+        rejected: false,
         rejectedAt: null,
         rejectionReason: '',
         terminated: false,
@@ -77,17 +74,14 @@ const CompanyRegister = () => {
         createdAt: new Date(),
       });
 
-      // Save user with role (for fallback)
       await setDoc(doc(db, 'users', user.uid), { 
         email, 
         role: 'company',
         createdAt: new Date(),
       });
 
-      // Set custom claim (instant role)
       user.getIdToken(true).then((idToken) => {
-        // For dev: Use your script to set claim for this UID
-        console.log('Set role claim for UID:', user.uid);  // Run script: node scripts/setRole.js --uid <this-uid> --role company
+        console.log('Set role claim for UID:', user.uid);
       });
 
       navigate('/dashboard');

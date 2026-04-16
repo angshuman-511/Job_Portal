@@ -34,7 +34,6 @@ const JobCard = ({ job, companyName, user, onApply, isSaved, onToggleSave, appli
   const displayJobType = job.jobType || 'Full Time';
   const descriptionPreview = job.description?.length > 140 ? `${job.description.slice(0, 140)}...` : job.description;
 
-  // Check if user has already applied for this job
   const userApplication = appliedJobs.find((app) => app.jobId === job.id);
   const canApply = !userApplication || userApplication.status === 'Rejected';
   const applicationStatus = userApplication?.status;

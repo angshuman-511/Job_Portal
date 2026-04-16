@@ -43,7 +43,7 @@ const AdminDashboard = ({ role }) => {
   const [terminateError, setTerminateError] = useState('');
   const [newJob, setNewJob] = useState({ title: '', company: '', location: '', description: '', salary: '' });
   const [editingJob, setEditingJob] = useState(null);
-  const isAdmin = true; // This component is for admin only
+  const isAdmin = true;
 
   const formatDate = (value) => {
     if (!value) return 'N/A';
@@ -56,15 +56,12 @@ const AdminDashboard = ({ role }) => {
   useEffect(() => {
     if (!user) return;
     
-    // Fetch ALL jobs (admin only)
     const jobsQ = query(collection(db, 'jobs'));
     onSnapshot(jobsQ, (snap) => setJobs(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
 
-    // Fetch ALL applications (admin only)
     const appQ = query(collection(db, 'applications'));
     onSnapshot(appQ, (snap) => setApplications(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
 
-    // Fetch ALL companies (admin only) with resolved logo URLs
     const compQ = query(collection(db, 'companies'));
     onSnapshot(compQ, async (snap) => {
       const nextCompanies = await Promise.all(
@@ -86,7 +83,6 @@ const AdminDashboard = ({ role }) => {
       setCompanies(nextCompanies);
     });
     
-    // Fetch unverified companies (admin only) with resolved logo URLs
     const unverifiedQ = query(collection(db, 'companies'), where('verified', '==', false));
     onSnapshot(unverifiedQ, async (snap) => {
       const nextCompanies = await Promise.all(
@@ -108,7 +104,6 @@ const AdminDashboard = ({ role }) => {
       setUnverifiedCompanies(nextCompanies);
     });
 
-    // Fetch placement stories with resolved image URLs
     const placementsQ = query(collection(db, 'placements'), orderBy('createdAt', 'desc'));
     onSnapshot(placementsQ, async (snap) => {
       const nextPlacements = await Promise.all(
@@ -134,7 +129,6 @@ const AdminDashboard = ({ role }) => {
     onSnapshot(sessionQ, (snap) => setInterviewSessions(snap.docs.map((sessionDoc) => ({ id: sessionDoc.id, ...sessionDoc.data() }))));
   }, [user]);
 
-  // Only treat companies as pending if they haven't been rejected explicitly.
   const pendingCompanies = unverifiedCompanies.filter((comp) => !comp.rejected && !comp.terminated);
   const getInterviewSession = (applicationId) => interviewSessions.find((session) => session.applicationId === applicationId);
 
@@ -142,14 +136,12 @@ const AdminDashboard = ({ role }) => {
     e.preventDefault();
     try {
       if (editingJob) {
-        // Update existing job
         await updateDoc(doc(db, 'jobs', editingJob.id), { 
           ...newJob, 
           updatedAt: new Date() 
         });
         setEditingJob(null);
       } else {
-        // Add new job
         await addDoc(collection(db, 'jobs'), { 
           ...newJob, 
           companyId: user.uid, 
@@ -486,7 +478,6 @@ const AdminDashboard = ({ role }) => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {/* Stats Dashboard */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -514,7 +505,6 @@ const AdminDashboard = ({ role }) => {
           </div>
         </motion.div>
 
-      {/* Post Job Form */}
       <section className="mb-12">
         <h2 className="text-2xl font-bold mb-6 text-white flex items-center gap-2">
           <span>📝</span> Post New Job
@@ -676,7 +666,6 @@ const AdminDashboard = ({ role }) => {
         </div>
       </section>
 
-      {/* Manage All Jobs */}
       <section className="mb-12">
         <h2 className="text-2xl font-bold mb-6 text-white flex items-center gap-2">
           <span>📋</span> All Jobs ({jobs.length})
@@ -705,7 +694,6 @@ const AdminDashboard = ({ role }) => {
         </div>
       </section>
 
-      {/* All Applications */}
       <section className="mb-12">
         <h2 className="text-2xl font-bold mb-6 text-white flex items-center gap-2">
           <span>📝</span> All Applications ({applications.length})
@@ -799,7 +787,6 @@ const AdminDashboard = ({ role }) => {
         </div>
       </section>
 
-      {/* Termination Message Modal */}
       {terminateApp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="bg-slate-800 rounded-xl p-6 max-w-md w-full shadow-2xl border border-slate-700">
@@ -834,7 +821,6 @@ const AdminDashboard = ({ role }) => {
         </div>
       )}
 
-      {/* Company Verification & Management */}
       <section className="mb-12">
         <h2 className="text-2xl font-bold mb-6 text-white flex items-center gap-2">
           <span>🏢</span> Company Verification ({pendingCompanies.length} pending)
@@ -953,7 +939,6 @@ const AdminDashboard = ({ role }) => {
           </div>
         ) : null}
 
-        {/* Admin Message Panel */}
         <section className="mb-12">
           <h2 className="text-2xl font-bold mb-6 text-white flex items-center gap-2">
             <span>💬</span> Send Message to Company
@@ -989,7 +974,6 @@ const AdminDashboard = ({ role }) => {
           </div>
         </section>
 
-        {/* All Registered Companies */}
         <section className="mb-12">
           <h2 className="text-2xl font-bold mb-6 text-white flex items-center gap-2">
             <span>📊</span> All Registered Companies ({companies.length})
@@ -1054,7 +1038,6 @@ const AdminDashboard = ({ role }) => {
         </section>
       </section>
 
-      {/* Analytics */}
       <section className="mt-12 p-8 bg-gradient-to-br from-slate-800 to-slate-700 rounded-xl border border-slate-700 shadow-xl">
         <h2 className="text-2xl font-bold mb-6 text-white flex items-center gap-2">
           <span>📈</span> Admin Analytics

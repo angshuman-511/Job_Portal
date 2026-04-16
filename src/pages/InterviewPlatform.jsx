@@ -420,7 +420,6 @@ const InterviewPlatform = ({ userRole }) => {
     await persistSession({ status: 'submitted', endedAt: new Date(), submittedAt: new Date() });
     await recordActivity('end', 'Interview session ended.');
 
-    // Update application status to Interview Submitted
     if (application?.id) {
       try {
         await updateDoc(doc(db, 'applications', application.id), {
@@ -433,7 +432,6 @@ const InterviewPlatform = ({ userRole }) => {
       }
     }
 
-    // Send candidate back to dashboard so they can see the recorded status immediately.
     if (isCandidate) {
       navigate('/dashboard');
     }

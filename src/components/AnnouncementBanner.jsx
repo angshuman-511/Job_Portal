@@ -12,13 +12,11 @@ const AnnouncementBanner = ({ userType = 'all' }) => {
   const [dismissedAnnouncements, setDismissedAnnouncements] = useState(new Set());
 
   useEffect(() => {
-    // Fetch broadcasts
     const broadcastsQ = query(collection(db, 'broadcasts'));
     const unsubscribe = onSnapshot(broadcastsQ, (snap) => {
       const broadcasts = snap.docs
         .map(d => ({ id: d.id, ...d.data() }))
         .filter(b => {
-          // Filter by recipient type
           if (userType === 'all') return true;
           if (b.recipients === 'all') return true;
           return b.recipients === userType;

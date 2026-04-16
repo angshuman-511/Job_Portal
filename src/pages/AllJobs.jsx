@@ -87,7 +87,6 @@ const AllJobs = () => {
   const activeLocations = new Set(jobs.map((job) => job.location).filter(Boolean));
 
   const handleApply = () => {
-    // Firestore write is handled inside JobCard.
   };
 
   const toggleSave = (jobId) => {

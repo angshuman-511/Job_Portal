@@ -38,7 +38,6 @@ const CompanyDashboard = () => {
   useEffect(() => {
     if (!user) return;
     
-    // Fetch company data
     const compQ = query(collection(db, 'companies'));
     const unsubscribeCompanies = onSnapshot(compQ, async (snap) => {
       const nextCompanies = await Promise.all(
@@ -61,11 +60,9 @@ const CompanyDashboard = () => {
       setCompanies(nextCompanies);
     });
 
-    // Fetch only this company's jobs
     const jobsQ = query(collection(db, 'jobs'), where('companyId', '==', user.uid));
     const unsubscribeJobs = onSnapshot(jobsQ, (snap) => setJobs(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
 
-    // Fetch all applications and filter client-side by company context.
     const appQ = query(collection(db, 'applications'));
     const unsubscribeApplications = onSnapshot(appQ, (snap) => {
       setApplications(snap.docs.map(d => ({ id: d.id, ...d.data() })));
@@ -94,14 +91,12 @@ const CompanyDashboard = () => {
     e.preventDefault();
     try {
       if (editingJob) {
-        // Update existing job
         await updateDoc(doc(db, 'jobs', editingJob.id), { 
           ...newJob, 
           updatedAt: new Date() 
         });
         setEditingJob(null);
       } else {
-        // Add new job (include company name for job listing)
         let companyName = currentCompany?.name || '';
         if (!companyName) {
           const companySnap = await getDoc(doc(db, 'companies', user.uid));
@@ -117,7 +112,6 @@ const CompanyDashboard = () => {
           timestamp: new Date() 
         });
 
-        // Track posted jobs for company
         await updateDoc(doc(db, 'companies', user.uid), {
           postedJobs: arrayUnion(jobRef.id),
         });
@@ -132,7 +126,6 @@ const CompanyDashboard = () => {
     const app = applications.find(a => a.id === appId);
     if (!app) return;
 
-    // Once selected, you cannot move back to interview setup or pending
     if (app.status === 'Selected' && (status === 'Pending' || status === 'Interview Selected' || status === 'Rejected')) {
       alert('Cannot change status back after final selection. Use Terminate instead.');
       return;
@@ -153,7 +146,6 @@ const CompanyDashboard = () => {
       return;
     }
 
-    // Once terminated, do not allow changes
     if (app.status === 'Terminated') {
       alert('This application has been terminated and cannot be updated.');
       return;
@@ -328,7 +320,6 @@ const CompanyDashboard = () => {
     }
   };
 
-  // Get current company info
   const currentCompany = companies.find(c => c.id === user?.uid);
   const isCompanyProfileRoute = location.pathname === '/company-profile';
   const isCompanyVerified = currentCompany?.verified === true;
@@ -355,7 +346,6 @@ const CompanyDashboard = () => {
         Company Dashboard
       </motion.h1>
 
-      {/* Verification Status Banner */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -402,7 +392,6 @@ const CompanyDashboard = () => {
         )}
       </motion.div>
 
-      {/* Company Info Card */}
       {currentCompany && isCompanyProfileRoute && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-8 bg-purple-50 p-4 rounded-lg border border-purple-200 shadow-md">
           {isEditingCompany ? (
@@ -535,7 +524,6 @@ const CompanyDashboard = () => {
         </motion.div>
       )}
 
-      {/* Admin Messages */}
       {currentCompany?.adminMessages?.some((msg) => !msg.seen) && (
         <section className="mb-8">
           <h2 className="text-2xl mb-4 text-purple-700">Messages from Admin</h2>
@@ -559,7 +547,6 @@ const CompanyDashboard = () => {
         </section>
       )}
 
-      {/* Post Job Form - Only if verified */}
       {isCompanyVerified && (
         <section className="mb-8">
           <h2 className="text-2xl mb-4 text-purple-700">Post New Job</h2>
@@ -617,7 +604,6 @@ const CompanyDashboard = () => {
         </section>
       )}
 
-      {/* Manage Your Jobs */}
       <section className="mb-8">
         <h2 className="text-2xl mb-4 text-purple-700">Your Posted Jobs ({jobs.length})</h2>
         <div className="space-y-4">
@@ -639,7 +625,6 @@ const CompanyDashboard = () => {
         </div>
       </section>
 
-      {/* Received Applications */}
       <section className="mb-8">
         <h2 className="text-2xl mb-4 text-purple-700">Received Applications ({filteredApplications.length})</h2>
         <div className="space-y-4">
@@ -741,7 +726,6 @@ const CompanyDashboard = () => {
         </div>
       </section>
 
-      {/* Termination Message Modal */}
       {terminateApp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="bg-white rounded-xl p-6 max-w-lg w-full shadow-lg">
@@ -776,7 +760,6 @@ const CompanyDashboard = () => {
         </div>
       )}
 
-      {/* Analytics */}
       <section className="mt-8 p-4 bg-purple-50 rounded-lg border border-purple-200 shadow-md">
         <h2 className="text-2xl mb-4 text-purple-700">Analytics</h2>
         <p className="text-purple-600">Total Jobs Posted: {jobs.length}</p>
