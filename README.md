@@ -6,22 +6,22 @@
 </figure>
 
 <figure align="center">
-   <img src="./src/assets/SIG.png" alt="Vite logo" width="44" />
+   <img src="./src/assets/SIG.png" alt="Vite logo" width="220" />
    <figcaption>SIG Diagram</figcaption>
 </figure>
 
 <figure align="center">
-   <img src="./src/assets/dfd.png" alt="React logo" width="44" />
+   <img src="./src/assets/dfd.png" alt="React logo" width="220" />
    <figcaption>DFD</figcaption>
 </figure>
 
 <figure align="center">
-   <img src="./src/assets/erdiagram.png" alt="React logo" width="44" />
+   <img src="./src/assets/erdiagram.png" alt="React logo" width="220" />
    <figcaption>Er Diagram</figcaption>
 </figure>
 
 <figure align="center">
-   <img src="./src/assets/activity.png" alt="React logo" width="44" />
+   <img src="./src/assets/activity.png" alt="React logo" width="220" />
    <figcaption>Activity Diagram</figcaption>
 </figure>
 This project is built with React + Vite and includes hiring workflows for candidates, companies, and admins.
